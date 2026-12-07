@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AC Servicios</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#eceeef;--cd:#fff;--tx:#14171a;--mu:#5f6970;--ac:#1c1f22;--on:#fff;--bd:#d3d7da;--in:#2d7a3e;--out:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--cd:#111315;--tx:#e9ecee;--mu:#9aa3a9;--ac:#c9ced2;--on:#0a0a0a;--bd:#25292d;--in:#7ccf91;--out:#f2857d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(70px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto;padding:12px}
+h2,h3{margin:0}h2{font-size:1.25rem}h3{font-size:1.05rem}.mu{color:var(--mu)}small{font-size:.8rem}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;min-height:44px}
+button.pr{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:600}
+button.x{border:0;background:none;padding:6px 10px;min-height:0;color:var(--mu)}
+.cd{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.bt button{flex:1}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:12px 0 4px;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3 .cd{margin:0}.g3 b{display:block;font-size:1.05rem}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal b{font-size:.8rem;color:var(--mu);font-weight:500}
+.dy{position:relative;padding:8px 0;min-height:40px;border-radius:8px}
+.dy.td{border-color:var(--ac)}.dy.on{background:var(--ac);color:var(--on)}
+.dy u{position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.mv{display:flex;align-items:center;gap:8px;justify-content:space-between}.mv span{flex:1}
+.in{color:var(--in)}.out{color:var(--out)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--cd);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;min-height:56px}nav button.on{color:var(--ac);font-weight:700}
+#sh{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:5;overflow:auto}#sh.on{display:block}
+.bx{background:var(--bg);max-width:560px;margin:24px auto;border-radius:14px;padding:14px;width:calc(100% - 24px)}
+label{display:block;margin:10px 0 0;font-size:.9rem;color:var(--mu)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--cd);margin-top:3px;min-height:44px}
+.r{display:flex;gap:6px;margin-top:6px}.r input{margin:0}.r .s{width:64px}.r .m{width:96px}
+.ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.ch button.on{background:var(--ac);color:var(--on)}
+.doc table{width:100%;border-collapse:collapse}.doc td,.doc th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left}
+a{color:var(--ac)}#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block;color:#000;font-family:system-ui,sans-serif;padding:20px}#print table{width:100%;border-collapse:collapse}#print td,#print th{padding:6px;border-bottom:1px solid #999;text-align:left}}
+</style></head><body>
+<main></main>
+<nav><button data-t="home">Inicio</button><button data-t="agenda">Agenda</button><button data-t="caja">Caja</button></nav>
+<div id="sh" onclick="if(event.target==this)cerrar()"></div><div id="print"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const K='trabajos_v1';let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}S=S||{jobs:[],movs:[]};
+let fb=null,base={jobs:{},movs:{}},unsub=[];
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+if(!fb)return;
+for(const c of['jobs','movs']){const ids=new Set();
+S[c].forEach(x=>{ids.add(x.id);const s=JSON.stringify(x);if(base[c][x.id]!==s){base[c][x.id]=s;fb.collection(c).doc(x.id).set(JSON.parse(s))}});
+Object.keys(base[c]).forEach(id=>{if(!ids.has(id)){delete base[c][id];fb.collection(c).doc(id).delete()}})}};
+const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const $$=n=>(+n||0).toLocaleString('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0});
+const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ld=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fd=d=>new Date(d+'T00:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+const RUB=['Flete','Leña','Cortar pasto','Auxilio','Gomería','Otro'],EST=['Pendiente','Confirmado','Hecho','Cobrado'],CON=['Flete','Leña','Pasto','Auxilio','Gomería','Combustible','Otro'];
+const opt=(a,s)=>a.map(x=>`<option${x==s?' selected':''}>${x}</option>`).join('');
+const tot=j=>j.items.reduce((a,i)=>a+i.q*i.p,0);
+let tab='home',cur=ld(),mo=cur.slice(0,7),its=[];
+const sm=a=>a.reduce((r,x)=>{r[x.t]+=x.m;return r},{i:0,e:0});
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));$('main').innerHTML=({home,agenda,caja})[tab]()}
+document.querySelector('nav').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+function sheet(h){$('#sh').innerHTML='<div class="bx">'+h+'</div>';$('#sh').classList.add('on')}
+const cerrar=()=>$('#sh').classList.remove('on');
+function card(j){const T=tot(j),sd=T-(j.cob||0),g=S.movs.filter(x=>x.j==j.id&&x.t=='e').reduce((a,x)=>a+x.m,0);
+return `<div class="cd"><div class="top"><b>${E(j.h)||'Sin hora'} · ${E(j.rub)}</b><select style="width:auto" onchange="setS('${j.id}',this.value)">${opt(EST,j.s)}</select></div><div>${E(j.n)}${j.tel?` · <a href="tel:${E(j.tel)}">${E(j.tel)}</a>`:''}</div>${j.dir?`<div class="mu">${E(j.dir)}</div>`:''}${j.rub=='Flete'&&(j.o||j.de)?`<div class="mu">${E(j.o)} → ${E(j.de)}</div>`:''}<div class="top" style="margin-top:6px"><span>Total ${$$(T)}${sd>0&&j.cob?` · Debe ${$$(sd)}`:''}</span>${g?`<small class="mu">Gastos ${$$(g)}</small>`:''}</div><div class="bt"><button onclick="openJob('${j.id}')">Editar</button><button onclick="presu('${j.id}')">Presupuesto</button>${sd>0?`<button class="pr" onclick="cobrar('${j.id}')">Cobrar</button>`:''}</div></div>`}
+function home(){const t=ld(),m=t.slice(0,7),a=sm(S.movs.filter(x=>x.d==t)),b=sm(S.movs.filter(x=>x.d.startsWith(m)));
+const deb=S.jobs.filter(j=>j.s=='Hecho').reduce((r,j)=>r+tot(j)-(j.cob||0),0);
+const nx=S.jobs.filter(j=>j.d>=t&&j.s!='Cobrado').sort((x,y)=>(x.d+x.h).localeCompare(y.d+y.h)).slice(0,5);
+const bx=(l,v,c='')=>`<div class="cd"><span class="mu">${l}</span><b class="${c}">${$$(v)}</b></div>`;
+return `<div class="top"><h2>Hoy</h2><img src="icon-192.png" alt="AC Servicios" width="44" height="44" style="border-radius:50%"></div><div class="g3">${bx('Ingresos',a.i,'in')}${bx('Egresos',a.e,'out')}${bx('Queda',a.i-a.e)}</div><div class="bt"><button class="pr" onclick="openMov('i')">＋ Ingreso</button><button onclick="openMov('e')">− Egreso</button><button onclick="openMov('e','Combustible')">Combustible</button></div>
+<div class="hd"><h3>Este mes</h3></div><div class="g3">${bx('Ingresos',b.i,'in')}${bx('Egresos',b.e,'out')}${bx('Queda',b.i-b.e)}</div>
+${deb>0?`<div class="cd top"><span>Por cobrar (trabajos hechos)</span><b>${$$(deb)}</b></div>`:''}
+<div class="hd"><h3>Próximos trabajos</h3><button class="pr" onclick="openJob(0,cur)">＋ Trabajo</button></div>${nx.map(j=>`<small class="mu">${fd(j.d)}</small>`+card(j)).join('')||'<p class="mu">No hay trabajos próximos. Agregá el primero con ＋ Trabajo.</p>'}`}
+function agenda(){const[y,m]=mo.split('-').map(Number),n=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+6)%7;
+let g=['L','M','M','J','V','S','D'].map(x=>`<b>${x}</b>`).join('')+'<i></i>'.repeat(off);
+for(let k=1;k<=n;k++){const d=mo+'-'+String(k).padStart(2,'0'),c=S.jobs.some(j=>j.d==d);g+=`<button class="dy ${d==cur?'on':''} ${d==ld()?'td':''}" onclick="cur='${d}';render()">${k}${c?'<u></u>':''}</button>`}
+const L=S.jobs.filter(j=>j.d==cur).sort((a,b)=>a.h.localeCompare(b.h));
+return `<div class="hd"><button onclick="mv(-1)">‹</button><h2>${new Date(y,m-1).toLocaleDateString('es-AR',{month:'long',year:'numeric'})}</h2><button onclick="mv(1)">›</button></div><div class="cal">${g}</div><div class="hd"><h3>${fd(cur)}</h3><button class="pr" onclick="openJob(0,cur)">＋ Trabajo</button></div>${L.map(card).join('')||'<p class="mu">Sin trabajos este día.</p>'}`}
+function mv(n){const[y,m]=mo.split('-').map(Number);mo=ld(new Date(y,m-1+n,1)).slice(0,7);render()}
+function caja(){const m=ld().slice(0,7),L=S.movs.filter(x=>x.d.startsWith(m)).sort((a,b)=>b.d.localeCompare(a.d)),s=sm(L);
+return `<h2>Caja del mes</h2><div class="g3" style="margin-top:8px"><div class="cd"><span class="mu">Ingresos</span><b class="in">${$$(s.i)}</b></div><div class="cd"><span class="mu">Egresos</span><b class="out">${$$(s.e)}</b></div><div class="cd"><span class="mu">Queda</span><b>${$$(s.i-s.e)}</b></div></div><div class="bt"><button class="pr" onclick="openMov('i')">＋ Ingreso</button><button onclick="openMov('e')">− Egreso</button></div>${L.map(x=>`<div class="cd mv"><span>${x.d.slice(8)}/${x.d.slice(5,7)} · ${E(x.c)}${x.l?' · '+x.l+' L':''}<br><small class="mu">${E(x.nt||'')}</small></span><b class="${x.t=='i'?'in':'out'}">${x.t=='i'?'+':'−'}${$$(x.m)}</b><button class="x" onclick="delMov('${x.id}')">✕</button></div>`).join('')||'<p class="mu">Todavía no hay movimientos este mes.</p>'}`}
+function setS(id,v){S.jobs.find(j=>j.id==id).s=v;save();render()}
+function fl(){$('#fl').style.display=$('#rub').value=='Flete'?'block':'none'}
+function rows(){$('#its').innerHTML=its.map((x,i)=>`<div class="r"><input placeholder="Detalle (ej: 4 bolsas de leña)" value="${E(x.n)}" list="dl" oninput="its[${i}].n=this.value"><input class="s" type="number" inputmode="decimal" value="${x.q}" oninput="its[${i}].q=+this.value;tt()"><input class="m" type="number" inputmode="decimal" placeholder="Precio c/u" value="${x.p||''}" oninput="its[${i}].p=+this.value;tt()"><button type="button" class="x" onclick="its.splice(${i},1);rows()">✕</button></div>`).join('');tt()}
+const tt=()=>$('#tt').textContent=$$(its.reduce((a,i)=>a+i.q*i.p,0));
+function openJob(id,d){const j=S.jobs.find(x=>x.id==id)||{rub:'Flete',d:d||cur,h:'',s:'Pendiente',n:'',tel:'',dir:'',o:'',de:'',nt:'',items:[{n:'',q:1,p:0}]};
+its=j.items.map(x=>({...x}));const names=[...new Set(['Bolsa de leña','4 bolsas de leña','Carro de leña','Cortar pasto','Flete',...S.jobs.flatMap(x=>x.items.map(i=>i.n))])];
+sheet(`<h3>${id?'Editar':'Nuevo'} trabajo</h3><datalist id="dl">${names.map(n=>`<option value="${E(n)}">`).join('')}</datalist>
+<label>Rubro<select id="rub" onchange="fl()">${opt(RUB,j.rub)}</select></label>
+<label>Cliente (nombre y apellido)<input id="cl" value="${E(j.n)}"></label>
+<label>Teléfono (código de área + número, sin 0 ni 15)<input id="tel" type="tel" value="${E(j.tel)}"></label>
+<label>Dirección<input id="dir" value="${E(j.dir)}"></label>
+<div class="r"><label style="flex:1">Fecha<input id="d" type="date" value="${j.d}"></label><label style="flex:1">Hora<input id="h" type="time" value="${j.h}"></label></div>
+<div id="fl"><label>Salida<input id="o" value="${E(j.o)}"></label><label>Destino<input id="de" value="${E(j.de)}"></label></div>
+<label>Detalle y precio (cantidad × precio c/u; en flete: viajes × precio por viaje)</label><div id="its"></div>
+<button type="button" style="margin-top:6px" onclick="its.push({n:'',q:1,p:0});rows()">＋ Agregar línea</button>
+<div class="top" style="margin-top:8px"><b>Total</b><b id="tt"></b></div>
+<label>Estado<select id="s">${opt(EST,j.s)}</select></label>
+<label>Notas<textarea id="nt" rows="2">${E(j.nt)}</textarea></label>
+<div class="bt"><button class="pr" onclick="saveJob('${id||''}')">Guardar trabajo</button>${id?`<button onclick="delJob('${id}')">Borrar</button>`:''}<button onclick="cerrar()">Cancelar</button></div>`);rows();fl()}
+function saveJob(id){const j={id:id||uid(),rub:$('#rub').value,n:$('#cl').value.trim(),tel:$('#tel').value.trim(),dir:$('#dir').value.trim(),d:$('#d').value,h:$('#h').value,s:$('#s').value,o:$('#o').value,de:$('#de').value,nt:$('#nt').value,items:its.filter(x=>x.n||x.p),cob:0};
+if(!j.n||!j.d){alert('Falta el cliente o la fecha.');return}
+const old=S.jobs.find(x=>x.id==id);if(old){j.cob=old.cob||0;S.jobs[S.jobs.indexOf(old)]=j}else S.jobs.push(j);
+cur=j.d;mo=cur.slice(0,7);save();cerrar();render()}
+function delJob(id){if(confirm('¿Borrar este trabajo?')){S.jobs=S.jobs.filter(j=>j.id!=id);save();cerrar();render()}}
+function cobrar(id){const j=S.jobs.find(x=>x.id==id),v=prompt('¿Cuánto cobraste?',tot(j)-(j.cob||0));const m=+v;if(!m)return;
+S.movs.push({id:uid(),t:'i',m,c:j.rub=='Cortar pasto'?'Pasto':j.rub,d:ld(),j:id,nt:j.n});j.cob=(j.cob||0)+m;if(j.cob>=tot(j))j.s='Cobrado';save();render()}
+function openMov(t,c){const sel=c||(t=='i'?'Flete':'Combustible');
+sheet(`<h3>${t=='i'?'Nuevo ingreso':'Nuevo egreso'}</h3><label>Monto<input id="mm" type="number" inputmode="decimal" autofocus></label>
+<label>Concepto</label><div class="ch" id="cc">${CON.map(x=>`<button type="button" class="${x==sel?'on':''}" onclick="pk(this)">${x}</button>`).join('')}</div>
+<label>Trabajo (opcional)<select id="mj"><option value="">—</option>${S.jobs.slice(-30).reverse().map(j=>`<option value="${j.id}">${E(j.n)} · ${j.d.slice(8)}/${j.d.slice(5,7)} · ${E(j.rub)}</option>`).join('')}</select></label>
+<label>Litros (solo combustible)<input id="ml" type="number" inputmode="decimal"></label>
+<label>Fecha<input id="md" type="date" value="${ld()}"></label><label>Nota<input id="mn"></label>
+<div class="bt"><button class="pr" onclick="saveMov('${t}')">Guardar</button><button onclick="cerrar()">Cancelar</button></div>`)}
+function pk(b){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}
+function saveMov(t){const m=+$('#mm').value;if(!m){alert('Poné el monto.');return}
+S.movs.push({id:uid(),t,m,c:$('#cc .on').textContent,d:$('#md').value||ld(),j:$('#mj').value,l:+$('#ml').value||0,nt:$('#mn').value});save();cerrar();render()}
+function delMov(id){if(confirm('¿Borrar este movimiento?')){S.movs=S.movs.filter(x=>x.id!=id);save();render()}}
+function presu(id){const j=S.jobs.find(x=>x.id==id),fl=j.rub=='Flete'&&(j.o||j.de);
+const h=`<img src="icon-192.png" alt="" width="64" height="64" style="border-radius:50%"><h2>AC Servicios · Presupuesto</h2><p>Cliente: <b>${E(j.n)}</b>${j.tel?'<br>Tel: '+E(j.tel):''}<br>Trabajo: ${E(j.rub)} · ${fd(j.d)}${j.h?' '+E(j.h)+' hs':''}${j.dir?'<br>Dirección: '+E(j.dir):''}${fl?'<br>Recorrido: '+E(j.o)+' → '+E(j.de):''}</p><table>${j.items.map(i=>`<tr><td>${E(i.n)}</td><td>${i.q} × ${$$(i.p)}</td><td>${$$(i.q*i.p)}</td></tr>`).join('')}<tr><th colspan="2">TOTAL</th><th>${$$(tot(j))}</th></tr></table>${j.nt?'<p>'+E(j.nt)+'</p>':''}`;
+$('#print').innerHTML=h;sheet(`<div class="doc">${h}</div><div class="bt"><button class="pr" onclick="wa('${id}')">WhatsApp</button><button onclick="window.print()">PDF</button><button onclick="cerrar()">Cerrar</button></div>`)}
+function wa(id){const j=S.jobs.find(x=>x.id==id);let t=`*AC Servicios - Presupuesto*\nCliente: ${j.n}\nTrabajo: ${j.rub} - ${fd(j.d)}\n`;
+if(j.rub=='Flete'&&(j.o||j.de))t+=`Recorrido: ${j.o} → ${j.de}\n`;
+t+='\n'+j.items.map(i=>`• ${i.n}: ${i.q} × ${$$(i.p)} = ${$$(i.q*i.p)}`).join('\n')+`\n\n*TOTAL: ${$$(tot(j))}*`;
+let d=(j.tel||'').replace(/\D/g,'').replace(/^0/,'');if(d&&!d.startsWith('54'))d='549'+d;
+window.open('https://wa.me/'+d+'?text='+encodeURIComponent(t))}
+const FB={apiKey:'PEGAR',authDomain:'PEGAR',projectId:'PEGAR',appId:'PEGAR'};
+function loginView(){$('main').innerHTML='<h2>Ingresar</h2><label>Email<input id="em" type="email"></label><label>Contraseña<input id="pw" type="password"></label><div class="bt"><button class="pr" onclick="login()">Entrar</button></div><p class="out" id="er"></p>'}
+function login(){firebase.auth().signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(()=>{$('#er').textContent='No se pudo entrar. Revisá el email y la contraseña.'})}
+function salir(){if(confirm('¿Cerrar sesión?'))firebase.auth().signOut()}
+if(FB.apiKey!='PEGAR'&&window.firebase){firebase.initializeApp(FB);fb=firebase.firestore();fb.enablePersistence().catch(()=>{});
+document.querySelector('nav').insertAdjacentHTML('beforeend','<button onclick="salir()">Salir</button>');
+firebase.auth().onAuthStateChanged(u=>{unsub.forEach(f=>f());unsub=[];if(!u){loginView();return}
+['jobs','movs'].forEach(c=>unsub.push(fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());base[c]={};S[c].forEach(x=>base[c][x.id]=JSON.stringify(x));render()})))})}
+else render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
