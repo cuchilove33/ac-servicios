@@ -39,7 +39,12 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 .doc table{width:100%;border-collapse:collapse}.doc td,.doc th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left}
 a{color:var(--ac)}#print{display:none}
 @media print{body{background:#fff}body::before{display:none!important}body>*:not(#print){display:none!important}#print{display:block;color:#000;font-family:system-ui,sans-serif;padding:20px}#print table{width:100%;border-collapse:collapse}#print td,#print th{padding:6px;border-bottom:1px solid #999;text-align:left}}
+#spl{position:fixed;inset:0;z-index:99;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .6s}
+#spl img{width:min(72vw,360px);animation:pop .9s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+#spl.out{opacity:0;pointer-events:none}
 </style></head><body>
+<div id="spl"><img src="icon-512.png" alt="AC Servicios"></div>
 <main></main>
 <nav><button data-t="home">Inicio</button><button data-t="caja">Caja</button></nav>
 <div id="sh" onclick="if(event.target==this)cerrar()"></div><div id="print"></div>
@@ -135,5 +140,6 @@ document.querySelector('nav').insertAdjacentHTML('beforeend','<button onclick="s
 firebase.auth().onAuthStateChanged(u=>{unsub.forEach(f=>f());unsub=[];if(!u){loginView();return}
 ['jobs','movs'].forEach(c=>unsub.push(fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());base[c]={};S[c].forEach(x=>base[c][x.id]=JSON.stringify(x));render()})))})}
 else render();
+setTimeout(()=>{$("#spl").classList.add("out");setTimeout(()=>$("#spl").remove(),700)},1800);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
